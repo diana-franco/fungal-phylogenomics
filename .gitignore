@@ -1,0 +1,31 @@
+# R and RStudio
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Quarto generated files
+.quarto/
+*.knit.md
+*.utf8.md
+
+
+# Temporary files
+*.tmp
+*.log
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials
+.env
+.env.*
+

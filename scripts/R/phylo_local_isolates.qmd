@@ -1,0 +1,267 @@
+
+---
+title: "Phylogenomic placement of two local Colletotrichum isolates"
+author: "Diana Franco"
+format: html
+editor: source
+execute:
+  echo: true
+---
+
+## Biological background
+
+This analysis investigates the phylogenomic placement of two
+Colletotrichum isolates (c23303msp2 and c2466p11) collected from
+winter pea in France, with particular attention to their
+relationship with the destructivum species complex.
+
+## 1. Load required libraries
+
+```{r}
+library(ape)
+library(ggtree)
+library(ggplot2)
+library(svglite)
+```
+
+## 2. Define input and output paths
+
+```{r}
+project_dir <- if (dir.exists("example_data")) {
+  "."
+} else {
+  "../.."
+}
+
+tree_file <- file.path(
+  project_dir,
+  "example_data",
+  "SpeciesTree_63_original.txt"
+)
+
+output_dir <- file.path(project_dir, "results")
+
+stopifnot(file.exists(tree_file))
+
+dir.create(
+  output_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+```
+
+## 3. Import and validate the species tree
+
+```{r}
+tree <- read.tree(tree_file)
+
+outgroup <- "Plectosphaerella_cucumerina"
+
+local_isolates <- c(
+  "C.sp_c23303msp2",
+  "C.sp_c2466p11"
+)
+
+stopifnot(
+  Ntip(tree) == 63,
+  outgroup %in% tree$tip.label,
+  all(local_isolates %in% tree$tip.label)
+)
+
+cat("Total taxa:", Ntip(tree), "\n")
+```
+
+## 4. Root the tree and remove the outgroup for visualization
+
+The species tree is rooted using Plectosphaerella cucumerina.
+The outgroup is subsequently removed from the displayed tree
+to improve visualization of relationships within Colletotrichum.
+
+```{r}
+tree_rooted <- root(
+  tree,
+  outgroup = outgroup,
+  resolve.root = TRUE
+)
+
+tree_no_outgroup <- drop.tip(
+  tree_rooted,
+  outgroup
+)
+
+stopifnot(Ntip(tree_no_outgroup) == 62)
+
+cat("Displayed taxa:", Ntip(tree_no_outgroup), "\n")
+```
+
+## 5. Investigate the placement of local isolates
+
+```{r}
+local_mrca <- getMRCA(
+  tree_rooted,
+  local_isolates
+)
+
+local_clade <- extract.clade(
+  tree_rooted,
+  node = local_mrca
+)
+
+print(local_clade$tip.label)
+
+cat(
+  "Local isolates form an exclusive clade:",
+  setequal(local_clade$tip.label, local_isolates),
+  "\n"
+)
+```
+
+## 6. Define graphical annotations
+
+```{r}
+tips_df <- data.frame(
+  label = tree_no_outgroup$tip.label,
+  highlight = tree_no_outgroup$tip.label %in%
+    local_isolates
+)
+
+clades <- data.frame(
+  node = c(67, 79, 93, 110, 119, 122),
+  complex = c(
+    "destructivum",
+    "graminicola",
+    "acutatum",
+    "gloeosporioides",
+    "trifolii",
+    "sojae/plurivorum"
+  ),
+  color = c(
+    "#E64B35",
+    "#7E6148",
+    "#4DBBD5",
+    "#00A087",
+    "#F39B7F",
+    "#8491B4"
+  ),
+  alpha = c(0.18, 0.15, 0.18, 0.18, 0.18, 0.18)
+)
+
+# Inspect the descendants of each annotated node.
+
+for (i in seq_len(nrow(clades))) {
+  cat("\nComplex:", clades$complex[i], "\n")
+
+  print(
+    extract.clade(
+      tree_no_outgroup,
+      node = clades$node[i]
+    )$tip.label
+  )
+}
+```
+
+## 7. Generate the final phylogenomic figure
+
+```{r}
+p_slide_tree <- ggtree(
+  tree_no_outgroup,
+  layout = "rectangular",
+  size = 0.6
+) %<+% tips_df
+
+# Highlight species complexes.
+
+for (i in seq_len(nrow(clades))) {
+  p_slide_tree <- p_slide_tree +
+    geom_hilight(
+      node = clades$node[i],
+      fill = clades$color[i],
+      alpha = clades$alpha[i]
+    )
+}
+
+# Highlight the two local isolates in red.
+
+p_slide_tree <- p_slide_tree +
+  geom_tiplab(
+    aes(color = highlight),
+    size = 2.8,
+    align = TRUE,
+    linetype = "dotted",
+    linesize = 0.25,
+    offset = 0.02
+  ) +
+  scale_color_manual(
+    values = c(
+      "FALSE" = "black",
+      "TRUE" = "red"
+    ),
+    guide = "none"
+  )
+
+# Annotate the major species complexes.
+
+for (i in seq_len(nrow(clades))) {
+  p_slide_tree <- p_slide_tree +
+    geom_cladelab(
+      node = clades$node[i],
+      label = clades$complex[i],
+      align = TRUE,
+      fontsize = 4,
+      offset = 0.07,
+      barsize = 0.8
+    )
+}
+
+# Apply the final graphical theme.
+
+p_slide_tree <- p_slide_tree +
+  xlim_tree(0.60) +
+  theme_tree2() +
+  theme(
+    legend.position = "none",
+    plot.margin = margin(10, 170, 10, 10),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.title.x = element_blank()
+  )
+
+print(p_slide_tree)
+```
+
+## 8. Export the final figure
+
+```{r}
+ggsave(
+  filename = file.path(
+    output_dir,
+    "Phylogenomics_local_isolates_reproduced.svg"
+  ),
+  plot = p_slide_tree,
+  device = svglite::svglite,
+  width = 18,
+  height = 14,
+  units = "in",
+  bg = "white"
+)
+```
+
+## 9. Interpretation and limitations
+
+The phylogenomic analysis places the two local isolates
+within the destructivum species complex.
+
+The tree provides a framework for investigating their
+evolutionary relationships with reference species.
+
+Node support values are not available in the retained
+species tree. Bootstrap assessment and additional
+taxonomic validation represent perspectives for
+further investigation.
+
+## 10. Computational environment
+
+```{r}
+sessionInfo()
+```
+

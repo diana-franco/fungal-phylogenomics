@@ -1,0 +1,314 @@
+---
+title: "SpeciesTree_79_renamed.txt"
+author: "Diana"
+format: html
+editor: visual
+---
+
+# Libraries
+
+```{r}
+library(ape)
+library(ggtree)
+library(ggplot2)
+library(dplyr)
+library(readr)
+```
+
+# Download the files
+
+```{r}
+tree <- read.tree("../../results/SpeciesTree_79_renamed.txt")
+
+mapping79 <- read_csv("../../example_data/mapping_79_taxa.csv")
+```
+
+## Immediate check :
+
+```{r}
+length(tree$tip.label)
+dim(mapping79)
+head(tree$tip.label)
+head(mapping79)
+```
+
+### Checks that all the tree's labels actually exist in the mapping :
+
+```{r}
+setdiff(tree$tip.label, mapping79$display_name)
+```
+
+```{r}
+setdiff(mapping79$display_name, tree$tip.label)
+```
+
+# First general clean block
+
+```{r}
+ggtree(tree) +
+  geom_tiplab(size = 2.2) + 
+  theme_tree2()
+```
+
+#### Correct Plecto's location
+
+```{r}
+tree79_rooted <- root(
+  tree,
+  outgroup = "Plectosphaerella_cucumerina",
+  resolve.root = TRUE
+)
+```
+
+```{r}
+ggtree(tree79_rooted) +
+  geom_tiplab(size = 2.2) +
+  theme_tree2()
+```
+
+#### why S13 is unusually long ?
+
+```{r}
+# Determine the lenght of the branch
+
+tip_id <- which(tree79_rooted$tip.label == "NG-A7563_S13")
+
+tree79_rooted$edge.length[
+  tree79_rooted$edge[,2] == tip_id
+]
+
+```
+
+#### Now let's compare it to all the terminal branches
+
+```{r}
+tip_edges <- tree79_rooted$edge.length[
+  tree79_rooted$edge[,2] <= Ntip(tree79_rooted)
+]
+
+summary(tip_edges)
+```
+
+#### 
+
+#### Identify the longest terminal branches
+
+```{r}
+tip_lengths <- data.frame(
+  taxon = tree79_rooted$tip.label,
+  branch_length = tree79_rooted$edge.length[
+    match(
+      seq_len(Ntip(tree79_rooted)),
+      tree79_rooted$edge[, 2]
+    )
+  ]
+)
+
+tip_lengths <- tip_lengths[
+  order(tip_lengths$branch_length, decreasing = TRUE),
+]
+
+head(tip_lengths, 10)
+```
+
+```{r}
+clade_piscicola <- c(
+  "C.piscicola",
+  "C.tanaceti",
+  "C.sp_c2466p11",
+  "C.sp_c23303msp2",
+  "NG-A7563_S16",
+  "NG-A7562_S3",
+  "NG-A7562_S1",
+  "NG-A7563_S19",
+  "NG-A7563_S15",
+  "NG-A7563_S20",
+  "NG-A7562_S8",
+  "C.tabaci",
+  "C.higginsianum_3",
+  "C.higginsianum",
+  "C.higginsianum_2",
+  "C.destructivum",
+  "C.shisoi"
+)
+
+node_pisc <- getMRCA(tree79_rooted, clade_piscicola)
+
+subtree_pisc <- extract.clade(
+  tree79_rooted,
+  node = node_pisc
+)
+```
+
+```{r}
+ggtree(subtree_pisc) +
+  geom_tiplab(size = 3) +
+  theme_tree2()
+```
+
+##### A small color chart based on the tree's labels:
+
+```{r}
+tip_colors <- data.frame(
+  label = tree79_rooted$tip.label
+)
+
+tip_colors$group <- "Other"
+
+tip_colors$group[
+  grepl("^NG-", tip_colors$label)
+] <- "New isolates"
+
+tip_colors$group[
+  tip_colors$label %in% c(
+    "C.sp_c23303msp2",
+    "C.sp_c2466p11"
+  )
+] <- "Local isolates"
+
+tip_colors$group[
+  tip_colors$label == "C.piscicola"
+] <- "C.piscicola"
+
+tip_colors$group[
+  tip_colors$label == "Plectosphaerella_cucumerina"
+] <- "Outgroup"
+```
+
+# check
+
+```{r}
+table(tip_colors$group)
+```
+
+## General rooted tree of the 79 taxa:
+
+```{r}
+p_general <- ggtree(tree79_rooted) %<+% tip_colors +
+  geom_tiplab(
+    aes(color = group),
+    size = 2.2
+  ) +
+  scale_color_manual(
+    values = c(
+      "C.piscicola" = "forestgreen",
+      "Local isolates" = "red",
+      "New isolates" = "blue",
+      "Outgroup" = "grey40",
+      "Other" = "black"
+    )
+  ) +
+  theme_tree2()
+
+p_general <- p_general +
+  xlim_tree(1.95)
+
+p_general
+
+# Le %<+% est très utile dans ggtree : il attache les métadonnées de tip_colors à l’arbre grâce à la colonne label. Ensuite aes(color = group) sait quelle couleur donner à chaque tip.
+```
+
+#### For zoom, we use exactly the same logic, without recreating the categories:
+
+```{r}
+tip_colors_zoom <- tip_colors %>%
+  filter(label %in% subtree_pisc$tip.label)
+
+p_zoom <- ggtree(subtree_pisc) %<+% tip_colors_zoom +
+  geom_tiplab(
+    aes(color = group),
+    size = 3
+  ) +
+  scale_color_manual(
+    values = c(
+      "C.piscicola" = "forestgreen",
+      "Local isolates" = "red",
+      "New isolates" = "blue",
+      "Outgroup" = "grey40",
+      "Other" = "black"
+    )
+  ) +
+  theme_tree2()
+
+p_zoom
+```
+
+## test MRCA : If I define the destructivum complex based on reference species, does C. piscicola descend from the same MRCA as those species?
+
+```{r}
+# So we started by defining the references:
+
+destructivum_refs <- c(
+  "C.destructivum",
+  "C.shisoi",
+  "C.higginsianum",
+  "C.higginsianum_2",
+  "C.higginsianum_3",
+  "C.tabaci",
+  "C.tanaceti"
+)
+
+# le nœud le plus récent commun à tous les taxons contenus dans destructivum_refs.
+
+node_destructivum <- getMRCA(
+  tree79_rooted,
+  destructivum_refs
+)
+
+# Take this MRCA node and retrieve everything that descends from it
+
+clade_destructivum <- extract.clade(
+  tree79_rooted,
+  node = node_destructivum
+)
+
+# allows us to see which species are actually included in this clade.
+
+clade_destructivum$tip.label
+```
+
+Then the crucial question:
+
+```{r}
+"C.piscicola" %in% clade_destructivum$tip.label
+```
+
+##### export
+
+```{r}
+ggsave(
+  filename = "../../results/Phylogenomics_79_general_reproduced.png",
+  plot = p_general,
+  width = 14,
+  height = 10,
+  units = "in",
+  dpi = 300
+)
+
+ggsave(
+  filename = "../../results/Phylogenomics_piscicola_zoom_reproduced.png",
+  plot = p_zoom,
+  width = 12,
+  height = 8,
+  units = "in",
+  dpi = 300
+)
+```
+
+```{r}
+ggsave(
+  filename = "../../results/Phylogenomics_79_general_reproduced.svg",
+  plot = p_general,
+  width = 14,
+  height = 10,
+  units = "in"
+)
+
+ggsave(
+  filename = "../../results/Phylogenomics_piscicola_zoom_reproduced.svg",
+  plot = p_zoom,
+  width = 12,
+  height = 8,
+  units = "in"
+)
+```
