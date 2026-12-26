@@ -69,6 +69,34 @@ These observations provide a basis for further taxonomic and comparative genomic
 
 ## Computational workflow
 
+```mermaid
+flowchart TD
+    A["Fungal proteome datasets"] --> B["Orthology inference - OrthoFinder"]
+    B --> C["Species tree inference"]
+
+    C --> D["Analysis I - 63 taxa"]
+    C --> E["Analysis II - 79 taxa"]
+
+    D --> F["Outgroup removal for visualization - 62 taxa"]
+    F --> G["Phylogenomic placement of two local isolates"]
+
+    E --> H["Extended genomic panel"]
+    H --> I["MRCA-based investigation of C. piscicola"]
+
+    G --> J["Phylogenomic visualization - R / ggtree"]
+    I --> J
+
+    J --> K["Reproducible outputs - Quarto / HTML / SVG"]
+
+    style D fill:#FBE5E1,stroke:#E64B35,color:#333
+    style F fill:#FBE5E1,stroke:#E64B35,color:#333
+    style G fill:#FBE5E1,stroke:#E64B35,color:#333
+    style E fill:#E1F3EE,stroke:#00A087,color:#333
+    style H fill:#E1F3EE,stroke:#00A087,color:#333
+    style I fill:#E1F3EE,stroke:#00A087,color:#333
+```
+
+
 1. Orthology inference and species tree reconstruction.
 2. Taxonomic identifier mapping and standardization.
 3. Phylogenetic tree inspection and rooting.
