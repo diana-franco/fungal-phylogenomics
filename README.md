@@ -96,6 +96,7 @@ flowchart TD
     style I fill:#E1F3EE,stroke:#00A087,color:#333
 ```
 
+### Key computational steps
 
 1. Orthology inference and species tree reconstruction.
 2. Taxonomic identifier mapping and standardization.
