@@ -143,7 +143,7 @@ The repository includes orthogroup identifiers from the two phylogenomic analyse
 
 | Analysis | Dataset | Number of orthogroups |
 |---|---|---:|
-| Initial phylogenomic analysis (63 taxa) | [Single-copy orthologues](example_data/Run2_SingleCopyOrthologues.txt) | 479 |
+| Initial phylogenomic analysis (62 taxa) | [Single-copy orthologues](example_data/Run2_SingleCopyOrthologues.txt) | 478 |
 | Extended phylogenomic analysis (79 taxa) | [Orthogroups used for concatenated alignment](example_data/single_copy_orthologues/RunJul15_Orthogroups_for_concatenated_alignment.txt) | 598 |
 
 These files document orthogroup selection and support methodological transparency. They contain orthogroup identifiers rather than protein sequences or multiple sequence alignments.
